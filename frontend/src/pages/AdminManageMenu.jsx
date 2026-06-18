@@ -16,7 +16,7 @@ const AdminManageMenu = () => {
     description: '',
     price: '',
     category: 'Snacks',
-    image: '',
+    image: null,
     available: true
   });
 
@@ -35,7 +35,7 @@ const AdminManageMenu = () => {
       description: '',
       price: '',
       category: 'Snacks',
-      image: '',
+      image: null,
       available: true
     });
     setEditingItem(null);
@@ -49,7 +49,7 @@ const AdminManageMenu = () => {
       description: item.description || '',
       price: item.price,
       category: item.category,
-      image: item.image || '',
+      image: null,
       available: item.available !== undefined ? item.available : true
     });
     setShowModal(true);
@@ -72,13 +72,31 @@ const AdminManageMenu = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
+    const data = new FormData();
+    data.append('name', formData.name);
+    data.append('description', formData.description);
+    data.append('price', formData.price);
+    data.append('category', formData.category);
+    data.append('available', formData.available);
+    if (formData.image instanceof File) {
+      data.append('image', formData.image);
+    }
+    
     if (editingItem) {
-      await updateMenuItem(editingItem.id, formData);
+      await updateMenuItem(editingItem.id, data);
     } else {
-      await addMenuItem(formData);
+      await addMenuItem(data);
     }
     
     resetForm();
+  };
+
+  const getImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('/uploads')) {
+      return import.meta.env.VITE_API_URL.replace('/api', '') + url;
+    }
+    return url;
   };
 
   return (
@@ -126,7 +144,7 @@ const AdminManageMenu = () => {
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 bg-backgroundAlt rounded-lg overflow-hidden flex-shrink-0">
                           {item.image ? (
-                            <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                            <img src={getImageUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
                               <svg className="w-6 h-6 text-border" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -199,7 +217,7 @@ const AdminManageMenu = () => {
                 {/* Image */}
                 <div className="w-20 h-20 bg-gradient-to-br from-primary/5 to-secondary/5 rounded-xl overflow-hidden flex-shrink-0">
                   {item.image ? (
-                    <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                    <img src={getImageUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       <svg className="w-8 h-8 text-primary/30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -343,14 +361,13 @@ const AdminManageMenu = () => {
 
               <div>
                 <label className="block text-sm font-medium text-textPrimary mb-2">
-                  Image URL
+                  Image
                 </label>
                 <input
-                  type="url"
-                  value={formData.image}
-                  onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setFormData({ ...formData, image: e.target.files[0] })}
                   className="input-field"
-                  placeholder="https://example.com/image.jpg"
                 />
               </div>
 

@@ -5,21 +5,18 @@ import { OrderCardSkeleton } from '../components/SkeletonLoader';
 import useOrderStore from '../store/orderStore';
 
 const Orders = () => {
-  const { orders, isLoading, fetchUserOrders } = useOrderStore();
+  const { orders, isLoading, fetchUserOrders, userOrdersPage, userOrdersTotalPages } = useOrderStore();
   const [expandedOrder, setExpandedOrder] = useState(null);
 
   useEffect(() => {
     fetchUserOrders();
-  }, [fetchUserOrders]);
+    // Initialize real-time updates
+    const { initializeSSE, closeSSE } = useOrderStore.getState();
+    initializeSSE();
 
-  // Auto-refresh orders every 5 seconds to see real-time status updates
-  useEffect(() => {
-    const interval = setInterval(() => {
-      console.log('🔄 Auto-refreshing user orders...');
-      fetchUserOrders();
-    }, 5000); // 5 seconds
-
-    return () => clearInterval(interval);
+    return () => {
+      // closeSSE(); // Optional: close on unmount, but usually we want it open app-wide
+    };
   }, [fetchUserOrders]);
 
   const toggleOrder = (orderId) => {
@@ -84,19 +81,20 @@ const Orders = () => {
                         Order #{order.id}
                       </h3>
                       <p className="text-xs sm:text-sm text-textSecondary">
-                        {formatDate(order.created_at)}
+                        {formatDate(order.createdAt)}
                       </p>
                     </div>
                     <StatusBadge status={order.status} />
                   </div>
 
-                  <div className="flex justify-between items-center">
-                    <div className="text-xs sm:text-sm text-textSecondary">
+                  {/* Right side - Price & Expand icon */}
+                  <div className="flex items-center justify-between sm:justify-end gap-4 mt-4 sm:mt-0">
+                    <span className="text-textSecondary text-sm sm:hidden">
                       {order.items?.length || 0} item(s)
-                    </div>
-                    <div className="flex items-center gap-3 sm:gap-4">
-                      <span className="text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-primary-dark bg-clip-text text-transparent">
-                        ₹{parseFloat(order.total_amount).toFixed(2)}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-primary to-primary-dark bg-clip-text text-transparent">
+                        ₹{parseFloat(order.totalAmount).toFixed(2)}
                       </span>
                       <svg 
                         className={`w-5 h-5 text-textSecondary transition-transform ${
@@ -145,6 +143,37 @@ const Orders = () => {
                 )}
               </div>
             ))}
+            
+            {/* Pagination Controls */}
+            {userOrdersTotalPages > 1 && (
+              <div className="flex justify-center items-center gap-4 mt-8 pt-4 border-t border-border">
+                <button
+                  onClick={() => fetchUserOrders(userOrdersPage - 1)}
+                  disabled={userOrdersPage === 1}
+                  className={`px-4 py-2 rounded-lg font-semibold transition-all ${
+                    userOrdersPage === 1 
+                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
+                      : 'bg-primary text-white hover:bg-primary-dark shadow-md hover:shadow-lg'
+                  }`}
+                >
+                  Previous
+                </button>
+                <span className="font-medium text-textSecondary">
+                  Page {userOrdersPage} of {userOrdersTotalPages}
+                </span>
+                <button
+                  onClick={() => fetchUserOrders(userOrdersPage + 1)}
+                  disabled={userOrdersPage === userOrdersTotalPages}
+                  className={`px-4 py-2 rounded-lg font-semibold transition-all ${
+                    userOrdersPage === userOrdersTotalPages 
+                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
+                      : 'bg-primary text-white hover:bg-primary-dark shadow-md hover:shadow-lg'
+                  }`}
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="card p-8 sm:p-12 text-center shadow-large">

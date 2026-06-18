@@ -10,23 +10,27 @@ const useMenuStore = create((set, get) => ({
   searchQuery: '',
   isLoading: false,
   error: null,
+  page: 1,
+  totalPages: 1,
 
-  fetchMenuItems: async (includeUnavailable = false) => {
+  fetchMenuItems: async (includeUnavailable = false, page = 1, category = 'All', search = '') => {
     set({ isLoading: true, error: null });
     try {
-      console.log('Fetching menu items, includeUnavailable:', includeUnavailable);
-      const response = await api.get('/menu');
+      let url = `/menu?page=${page}&limit=8`;
+      if (!includeUnavailable) url += '&available=true';
+      if (category !== 'All') url += `&category=${category}`;
+      if (search) url += `&search=${search}`;
+
+      const response = await api.get(url);
       const items = response.data.data;
-      console.log('Received menu items from API:', items.length, 'items');
-      
-      // Filter to show only available items for customers, show all for admin
-      const filteredData = includeUnavailable ? items : items.filter(item => item.available);
-      console.log('After filtering:', filteredData.length, 'items');
-      console.log('Available items:', filteredData);
       
       set({ 
-        items: filteredData, 
-        filteredItems: filteredData,
+        items: items, 
+        filteredItems: items,
+        page: response.data.page || 1,
+        totalPages: response.data.totalPages || 1,
+        selectedCategory: category,
+        searchQuery: search,
         isLoading: false 
       });
     } catch (error) {
@@ -40,47 +44,26 @@ const useMenuStore = create((set, get) => ({
   },
 
   filterByCategory: (category) => {
-    const { items, searchQuery } = get();
-    set({ selectedCategory: category });
-    
-    let filtered = category === 'All' ? items : items.filter(item => item.category === category);
-    
-    // Apply search filter if search query exists
-    if (searchQuery.trim()) {
-      filtered = filtered.filter(item =>
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-    
-    set({ filteredItems: filtered });
+    const { searchQuery } = get();
+    // Reset to page 1 on filter
+    get().fetchMenuItems(false, 1, category, searchQuery);
   },
 
   searchItems: (query) => {
-    const { items, selectedCategory } = get();
-    set({ searchQuery: query });
-    
-    let filtered = selectedCategory === 'All' ? items : items.filter(item => item.category === selectedCategory);
-    
-    // Apply search filter
-    if (query.trim()) {
-      filtered = filtered.filter(item =>
-        item.name.toLowerCase().includes(query.toLowerCase()) ||
-        item.description?.toLowerCase().includes(query.toLowerCase())
-      );
-    }
-    
-    set({ filteredItems: filtered });
+    const { selectedCategory } = get();
+    // Reset to page 1 on search
+    get().fetchMenuItems(false, 1, selectedCategory, query);
+  },
+
+  setPage: (page) => {
+    const { selectedCategory, searchQuery } = get();
+    get().fetchMenuItems(false, page, selectedCategory, searchQuery);
   },
 
   addMenuItem: async (itemData) => {
     try {
-      const response = await api.post('/menu', itemData);
-      const newItem = response.data.data;
-      set({ 
-        items: [...get().items, newItem],
-        filteredItems: [...get().filteredItems, newItem]
-      });
+      await api.post('/menu', itemData);
+      get().fetchMenuItems(true); // Refetch admin items
       toast.success('Menu item added successfully');
       return { success: true };
     } catch (error) {
@@ -92,12 +75,8 @@ const useMenuStore = create((set, get) => ({
 
   updateMenuItem: async (id, itemData) => {
     try {
-      const response = await api.put(`/menu/${id}`, itemData);
-      const updatedItem = response.data.data;
-      set({
-        items: get().items.map(item => item.id === id ? updatedItem : item),
-        filteredItems: get().filteredItems.map(item => item.id === id ? updatedItem : item)
-      });
+      await api.put(`/menu/${id}`, itemData);
+      get().fetchMenuItems(true, get().page); // Refetch current page
       toast.success('Menu item updated successfully');
       return { success: true };
     } catch (error) {
@@ -110,10 +89,7 @@ const useMenuStore = create((set, get) => ({
   deleteMenuItem: async (id) => {
     try {
       await api.delete(`/menu/${id}`);
-      set({
-        items: get().items.filter(item => item.id !== id),
-        filteredItems: get().filteredItems.filter(item => item.id !== id)
-      });
+      get().fetchMenuItems(true, get().page); // Refetch current page
       toast.success('Menu item deleted successfully');
       return { success: true };
     } catch (error) {

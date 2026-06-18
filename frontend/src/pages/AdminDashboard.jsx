@@ -7,8 +7,10 @@ import useAuthStore from '../store/authStore';
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { isAdmin } = useAuthStore();
-  const { fetchAllOrders, getOrderStats } = useOrderStore();
-  const stats = getOrderStats();
+  const { fetchAllOrders, adminStats, fetchOrderStats } = useOrderStore();
+  
+  // Provide a safe fallback if adminStats is not loaded yet
+  const stats = adminStats || { totalOrders: 0, todayOrders: 0, todaySales: 0, activeOrders: 0 };
 
   useEffect(() => {
     if (!isAdmin()) {
@@ -16,7 +18,8 @@ const AdminDashboard = () => {
       return;
     }
     fetchAllOrders();
-  }, [isAdmin, navigate, fetchAllOrders]);
+    fetchOrderStats();
+  }, [isAdmin, navigate, fetchAllOrders, fetchOrderStats]);
 
   // Auto-refresh stats every 10 seconds
   useEffect(() => {
@@ -25,15 +28,16 @@ const AdminDashboard = () => {
     const interval = setInterval(() => {
       console.log('🔄 Auto-refreshing dashboard stats...');
       fetchAllOrders();
+      fetchOrderStats();
     }, 10000); // 10 seconds
 
     return () => clearInterval(interval);
-  }, [isAdmin, fetchAllOrders]);
+  }, [isAdmin, fetchAllOrders, fetchOrderStats]);
 
   const statCards = [
     {
       title: 'Total Orders',
-      value: stats.totalOrders,
+      value: stats.totalOrders || 0,
       icon: (
         <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
@@ -43,7 +47,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Today Orders',
-      value: stats.todayOrders,
+      value: stats.todayOrders || 0,
       icon: (
         <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -53,7 +57,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Today Sales',
-      value: `₹${stats.todaySales.toFixed(2)}`,
+      value: `₹${(stats.todaySales || 0).toFixed(2)}`,
       icon: (
         <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -63,7 +67,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Active Orders',
-      value: stats.activeOrders,
+      value: stats.activeOrders || 0,
       icon: (
         <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />

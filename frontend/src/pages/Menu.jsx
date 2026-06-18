@@ -11,6 +11,9 @@ const Menu = () => {
     selectedCategory, 
     searchQuery,
     isLoading,
+    page,
+    totalPages,
+    setPage,
     fetchMenuItems,
     filterByCategory,
     searchItems
@@ -20,7 +23,7 @@ const Menu = () => {
 
   useEffect(() => {
     // Fetch only available items for regular users
-    fetchMenuItems(false);
+    fetchMenuItems(false, 1, 'All', '');
   }, [fetchMenuItems]);
 
   const handleSearch = (e) => {
@@ -122,11 +125,44 @@ const Menu = () => {
             ))}
           </div>
         ) : filteredItems.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 max-w-4xl mx-auto animate-slide-up">
-            {filteredItems.map((item) => (
-              <FoodCard key={item.id} item={item} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 gap-4 max-w-4xl mx-auto animate-slide-up">
+              {filteredItems.map((item) => (
+                <FoodCard key={item.id} item={item} />
+              ))}
+            </div>
+            
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex justify-center items-center gap-4 mt-10">
+                <button
+                  onClick={() => setPage(page - 1)}
+                  disabled={page === 1}
+                  className={`px-4 py-2 rounded-lg font-semibold transition-all ${
+                    page === 1 
+                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
+                      : 'bg-primary text-white hover:bg-primary-dark shadow-md hover:shadow-lg'
+                  }`}
+                >
+                  Previous
+                </button>
+                <span className="font-medium text-textSecondary">
+                  Page {page} of {totalPages}
+                </span>
+                <button
+                  onClick={() => setPage(page + 1)}
+                  disabled={page === totalPages}
+                  className={`px-4 py-2 rounded-lg font-semibold transition-all ${
+                    page === totalPages 
+                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
+                      : 'bg-primary text-white hover:bg-primary-dark shadow-md hover:shadow-lg'
+                  }`}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="card p-8 sm:p-12 text-center max-w-lg mx-auto">
             <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">

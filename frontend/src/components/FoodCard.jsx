@@ -62,7 +62,7 @@ const FoodCard = ({ item }) => {
             <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0">
               {item.image ? (
                 <img 
-                  src={item.image} 
+                  src={item.image.startsWith('/uploads') ? import.meta.env.VITE_API_URL.replace('/api', '') + item.image : item.image} 
                   alt={item.name}
                   className="w-full h-full object-cover rounded-lg"
                 />

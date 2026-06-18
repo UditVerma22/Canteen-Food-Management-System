@@ -20,19 +20,12 @@ const AdminManageOrders = () => {
       return;
     }
     fetchAllOrders();
+    
+    // Initialize SSE for live updates
+    const { initializeSSE } = useOrderStore.getState();
+    initializeSSE();
+    
   }, [isAdmin, navigate, fetchAllOrders]);
-
-  // Auto-refresh orders every 5 seconds (but not while updating)
-  useEffect(() => {
-    if (!isAdmin() || !autoRefresh || isUpdating) return;
-
-    const interval = setInterval(() => {
-      console.log('🔄 Auto-refreshing orders...');
-      fetchAllOrders();
-    }, 5000); // 5 seconds
-
-    return () => clearInterval(interval);
-  }, [isAdmin, autoRefresh, isUpdating, fetchAllOrders]);
 
   const toggleOrder = (orderId) => {
     setExpandedOrder(expandedOrder === orderId ? null : orderId);
@@ -77,7 +70,6 @@ const AdminManageOrders = () => {
               </p>
             </div>
             
-            {/* Auto-refresh Toggle */}
             <div className="flex items-center gap-3">
               <button
                 onClick={() => fetchAllOrders()}
@@ -90,18 +82,10 @@ const AdminManageOrders = () => {
                 Refresh
               </button>
               
-              <button
-                onClick={() => setAutoRefresh(!autoRefresh)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                  autoRefresh 
-                    ? 'bg-green-100 text-green-700 border-2 border-green-300' 
-                    : 'bg-gray-100 text-gray-600 border-2 border-gray-300'
-                }`}
-                title={autoRefresh ? 'Auto-refresh enabled (5s)' : 'Auto-refresh disabled'}
-              >
-                <div className={`w-3 h-3 rounded-full ${autoRefresh ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
-                <span className="hidden sm:inline">Auto</span>
-              </button>
+              <div className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all bg-green-100 text-green-700 border-2 border-green-300" title="Live updates active via SSE">
+                <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+                <span className="hidden sm:inline">Live Sync</span>
+              </div>
             </div>
           </div>
         </div>
@@ -128,10 +112,10 @@ const AdminManageOrders = () => {
                         Order #{order.id}
                       </h3>
                       <p className="text-xs sm:text-sm text-textSecondary mb-1">
-                        Customer: {order.user_name || 'N/A'}
+                        Customer: {order.user?.name || 'N/A'}
                       </p>
                       <p className="text-xs sm:text-sm text-textSecondary">
-                        {formatDate(order.created_at)}
+                        {formatDate(order.createdAt)}
                       </p>
                     </div>
                     

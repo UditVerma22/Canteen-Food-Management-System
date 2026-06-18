@@ -18,10 +18,41 @@ const Cart = () => {
     }
   };
 
-  const handleCheckout = async () => {
+  const [isProcessingPayment, setIsProcessingPayment] = React.useState(false);
+  const [paymentStep, setPaymentStep] = React.useState('');
+  const [showPaymentOptions, setShowPaymentOptions] = React.useState(false);
+  const [selectedMethod, setSelectedMethod] = React.useState('');
+
+  const handleProceedClick = () => {
     if (items.length === 0) return;
+    setShowPaymentOptions(true);
+  };
+
+  const handleCheckout = async () => {
+    if (!selectedMethod) return;
+    
+    setShowPaymentOptions(false);
+    setIsProcessingPayment(true);
+    
+    if (selectedMethod === 'cod') {
+      setPaymentStep('Verifying order details...');
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      setPaymentStep('Order confirmed for Cash on Delivery!');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    } else {
+      setPaymentStep(`Connecting to secure ${selectedMethod.toUpperCase()} gateway...`);
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      setPaymentStep('Verifying payment details...');
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      setPaymentStep('Processing transaction...');
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      setPaymentStep('Payment successful! Placing your order...');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
 
     const result = await createOrder(items);
+    setIsProcessingPayment(false);
+    
     if (result.success) {
       clearCart();
       navigate('/orders');
@@ -208,24 +239,81 @@ const Cart = () => {
           </div>
 
           <Button
-            onClick={handleCheckout}
-            disabled={isLoading}
+            onClick={handleProceedClick}
+            disabled={isLoading || isProcessingPayment}
             className="w-full btn-primary text-base sm:text-lg py-3 sm:py-4"
           >
-            {isLoading ? (
-              <span className="flex items-center justify-center gap-2">
-                <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Placing Order...
-              </span>
-            ) : (
-              'Proceed to Checkout'
-            )}
+            Proceed to Checkout
           </Button>
         </div>
       </div>
+
+      {/* Payment Options Modal */}
+      {showPaymentOptions && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl transform transition-all scale-100">
+            <h3 className="text-2xl font-bold text-textPrimary mb-2 text-center">Payment Method</h3>
+            <p className="text-textSecondary mb-6 text-center">How would you like to pay?</p>
+            
+            <div className="space-y-3 mb-6">
+              {[
+                { id: 'upi', label: 'UPI / Google Pay', icon: 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z' },
+                { id: 'card', label: 'Credit / Debit Card', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+                { id: 'cod', label: 'Cash on Delivery', icon: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z' }
+              ].map((method) => (
+                <button
+                  key={method.id}
+                  onClick={() => setSelectedMethod(method.id)}
+                  className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
+                    selectedMethod === method.id 
+                      ? 'border-primary bg-primary/5 text-primary' 
+                      : 'border-border hover:border-primary/50 text-textPrimary hover:bg-surfaceHover'
+                  }`}
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={method.icon} />
+                  </svg>
+                  <span className="font-semibold text-lg">{method.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-3">
+              <Button onClick={() => setShowPaymentOptions(false)} className="flex-1 btn-secondary py-3">
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleCheckout} 
+                disabled={!selectedMethod} 
+                className="flex-1 btn-primary py-3"
+              >
+                Pay & Order
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Processing Modal */}
+      {isProcessingPayment && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full text-center shadow-2xl transform transition-all scale-100">
+            <div className="w-20 h-20 mx-auto mb-6 relative">
+              <svg className="animate-spin text-primary w-full h-full" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <svg className="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7z" />
+                </svg>
+              </div>
+            </div>
+            <h3 className="text-2xl font-bold text-textPrimary mb-2">Secure Payment</h3>
+            <p className="text-textSecondary text-lg min-h-[1.75rem]">{paymentStep}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
